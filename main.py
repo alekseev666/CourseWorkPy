@@ -1,51 +1,81 @@
+from argparse import ArgumentParser
 
-ALPHABET = [
-    'а', 'б', 'в', 'г', 'д', 'е', 'ё', 'ж', 'з', 'и',
-    'й', 'к', 'л', 'м', 'н', 'о', 'п', 'р', 'с', 'т',
-    'у', 'ф', 'х', 'ц', 'ч', 'ш', 'щ', 'ъ', 'ы', 'ь',
-    'э', 'ю', 'я', ' '
-]
+from markov import MAX_STEPS, count_rule_uses, normal_algorithm, run_with_steps
+from schemes import SCHEMES, parse_scheme
 
-SCHEME = [
-    ('а', 'я'),
-    ('б', 'ю'),
-    ('в', 'э')
-]
-
-text = "Мама мыла раму"
+STOP_MESSAGES = {
+    "no_match": "Подходящих правил больше нет.",
+    "final_rule": "Сработало заключительное правило.",
+    "limit": f"Достигнут лимит замен ({MAX_STEPS}).",
+}
 
 
-def chek_alp(text):
-    for i in text:
-        if i.lower() not in ALPHABET:
-            return 0
-    return 1
+def read_scheme():
+    """Предлагает выбрать готовую схему или ввести свои правила."""
+    print("Выберите схему подстановок:")
+    for number, (name, _) in SCHEMES.items():
+        print(f"{number}. {name}")
+    print("0. Свои правила")
 
+    choice = input("Номер схемы [1]: ").strip() or "1"
+    if choice in SCHEMES:
+        return SCHEMES[choice][1]
+    if choice != "0":
+        raise ValueError("Нет схемы с таким номером.")
 
-def NormalAlgorithm(text, scheme):
+    print("Введите правила по одному на строку, например кот->пёс.")
+    print("Для удаления оставьте правую часть пустой, например кот->.")
+    print("Для остановки после замены поставьте * в конце, например кот->пёс*.")
+    print("Пробелы входят в правило. Пустая строка завершает ввод.")
+    lines = []
     while True:
-        for pattern, replacement in scheme:
-            if pattern in text:
+        line = input()
+        if not line:
+            break
+        lines.append(line)
 
-                # Заключительное правило
-                if replacement.endswith('*'):
-                    text = text.replace(
-                        pattern, replacement[:-1], 1
-                    )
-                    return text
+    return parse_scheme("\n".join(lines))
 
-                # Обычное правило
-                text = text.replace(pattern, replacement, 1)
 
-                # Начинаем проверку правил заново
-                break
+def print_steps(scheme, history):
+    """Печатает подстановки, а затем число срабатываний правил."""
+    if not history:
+        print("Подстановок не было.")
+    for number, (rule_number, before, after) in enumerate(history, start=1):
+        print(f"Шаг {number}, правило {rule_number}: {before!r} → {after!r}")
+
+    print("Число срабатываний:")
+    counts = count_rule_uses(scheme, history)
+    for number, (pattern, replacement) in enumerate(scheme, start=1):
+        print(f"{number}. {pattern!r} -> {replacement!r}: {counts[number - 1]}")
+
+
+def main(show_steps=False):
+    """Читает текст и схему, затем показывает результат подстановок."""
+    try:
+        text = input("Введите текст: ")
+        scheme = read_scheme()
+        if show_steps:
+            result, history, reason = run_with_steps(text, scheme)
+            print_steps(scheme, history)
+            print(STOP_MESSAGES[reason])
+            if reason == "limit":
+                print("Текст на момент остановки:", result)
+                return
         else:
-            # Ни одно правило не подошло
-            return text
+            result = normal_algorithm(text, scheme)
+    except (ValueError, RuntimeError) as error:
+        print(error)
+        return
+    except EOFError:
+        print("Ввод завершён.")
+        return
+
+    print("Результат:", result)
 
 
-if chek_alp(text) == 0:
-    print("Текст не совпадает с алфавитом")
-else:
-    print("Текст совпадает с алфавитом")
-    print(NormalAlgorithm(text, SCHEME))
+if __name__ == '__main__':
+    parser = ArgumentParser(description="Обработка текста по схеме Маркова")
+    parser.add_argument("--steps", action="store_true", help="показать подстановки")
+    args = parser.parse_args()
+    main(args.steps)
