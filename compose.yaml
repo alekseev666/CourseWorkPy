@@ -1,0 +1,39 @@
+services:
+  web:
+    build: .
+    environment:
+      PGHOST: db
+      PGPORT: 5432
+      PGDATABASE: ${PGDATABASE:-nam}
+      PGUSER: ${PGUSER:-nam}
+      PGPASSWORD: ${PGPASSWORD:-nam}
+    ports:
+      - "127.0.0.1:6080:6080"
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python3", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:6080/vnc.html', timeout=2).close()"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${PGDATABASE:-nam}
+      POSTGRES_USER: ${PGUSER:-nam}
+      POSTGRES_PASSWORD: ${PGPASSWORD:-nam}
+    ports:
+      - "127.0.0.1:${PGPORT:-55432}:5432"
+    volumes:
+      - nam_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  nam_data:
