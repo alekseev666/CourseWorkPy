@@ -5,6 +5,7 @@ class StepHistory:
     """Хранит только номер правила и позицию каждой замены"""
 
     def __init__(self, source, rules):
+        """Запоминает исходный текст и готовит списки для истории"""
         self.source = source
         self.result = source
         self.rules = rules
@@ -14,6 +15,7 @@ class StepHistory:
         self.text = source
 
     def __len__(self):
+        """Возвращает количество выполненных подстановок"""
         return len(self.numbers)
 
     def changed_range(self, row):
@@ -23,6 +25,7 @@ class StepHistory:
         start = 0
         end_old = len(old)
         end_new = len(new)
+        # Общие начало и конец не нужно подсвечивать
         while start < min(end_old, end_new) and old[start] == new[start]:
             start += 1
         while min(end_old, end_new) > start and old[end_old - 1] == new[end_new - 1]:
@@ -31,6 +34,7 @@ class StepHistory:
         return self.positions[row] + start, end_old - start, end_new - start
 
     def change(self, row, text, backwards=False):
+        """Выполняет или отменяет замену по указанному шагу"""
         position = self.positions[row]
         pattern, replacement = self.rules[self.numbers[row] - 1]
         replacement = replacement.removesuffix("*")
@@ -39,6 +43,7 @@ class StepHistory:
         return text[:position] + replacement + text[position + len(pattern):]
 
     def __getitem__(self, row):
+        """Восстанавливает номер правила и тексты до и после шага"""
         if isinstance(row, slice):
             return [self[index] for index in range(*row.indices(len(self)))]
         if row < 0:
@@ -62,6 +67,7 @@ class StepHistory:
         return self.numbers[row], self.text, self.change(row, self.text)
 
     def __eq__(self, other):
+        """Сравнивает историю с другой последовательностью шагов"""
         if not isinstance(other, (StepHistory, list, tuple)):
             return NotImplemented
         if len(self) != len(other):
@@ -73,6 +79,7 @@ class StepHistory:
 
 
 def normal_algorithm(text, scheme, max_steps=MAX_STEPS):
+    """Выполняет схему и возвращает итоговый текст без истории"""
     result, reason = _apply_rules(text, scheme, max_steps)
     if reason == "limit":
         raise RuntimeError(f"Достигнут лимит замен ({max_steps})")
@@ -80,6 +87,7 @@ def normal_algorithm(text, scheme, max_steps=MAX_STEPS):
 
 
 def run_with_steps(text, scheme, max_steps=MAX_STEPS):
+    """Возвращает текст, историю подстановок и причину остановки"""
     history = StepHistory(text, scheme)
     result, reason = _apply_rules(text, scheme, max_steps, history)
     history.result = result
@@ -87,6 +95,7 @@ def run_with_steps(text, scheme, max_steps=MAX_STEPS):
 
 
 def count_rule_uses(scheme, history):
+    """Считает, сколько раз сработало каждое правило"""
     counts = [0] * len(scheme)
     if isinstance(history, StepHistory):
         for number in history.numbers:
@@ -98,11 +107,13 @@ def count_rule_uses(scheme, history):
 
 
 def apply_rule(text, rule):
+    """Заменяет первое вхождение без звёздочки в конце правой части"""
     pattern, replacement = rule
     return text.replace(pattern, replacement.removesuffix("*"), 1)
 
 
 def restore_steps(text, scheme, numbers):
+    """Восстанавливает историю по номерам правил из базы"""
     history = StepHistory(text, scheme)
     for number in numbers:
         if type(number) is not int or not 1 <= number <= len(scheme):
@@ -119,6 +130,7 @@ def restore_steps(text, scheme, numbers):
 
 
 def _apply_rules(text, scheme, max_steps, history=None):
+    """Проверяет правила по порядку до остановки или лимита шагов"""
     steps = 0
     while True:
         for number, rule in enumerate(scheme, start=1):
@@ -128,6 +140,7 @@ def _apply_rules(text, scheme, max_steps, history=None):
                 continue
             if steps >= max_steps:
                 return text, "limit"
+            # Запоминаем позицию вместо копии всего текста
             if history is not None:
                 history.numbers.append(number)
                 history.positions.append(position)

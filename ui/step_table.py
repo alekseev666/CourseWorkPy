@@ -2,7 +2,7 @@ from PySide6.QtCore import QAbstractTableModel, QModelIndex, QPointF, Qt
 from PySide6.QtGui import QPalette, QTextLayout
 from PySide6.QtWidgets import QStyle, QStyledItemDelegate, QStyleOptionViewItem
 
-from highlight import change_format, qt_length
+from ui.highlight import change_format, qt_length
 
 
 class StepTable(QAbstractTableModel):
@@ -11,31 +11,37 @@ class StepTable(QAbstractTableModel):
     titles = ["Шаг", "Правило", "До подстановки", "После подстановки"]
 
     def __init__(self):
+        """Создаёт пустую модель таблицы"""
         super().__init__()
         self.history = []
         self.labels = []
 
     def set_steps(self, history, labels):
+        """Заменяет историю и подписи правил в модели"""
         self.beginResetModel()
         self.history = history
         self.labels = labels
         self.endResetModel()
 
     def rowCount(self, parent=QModelIndex()):
+        """Возвращает число шагов для корневой таблицы"""
         if parent.isValid():
             return 0
         return len(self.history)
 
     def columnCount(self, parent=QModelIndex()):
+        """Возвращает число столбцов таблицы"""
         if parent.isValid():
             return 0
         return len(self.titles)
 
     def headerData(self, section, orientation, role):
+        """Возвращает заголовок столбца"""
         if orientation == Qt.Orientation.Horizontal and role == Qt.ItemDataRole.DisplayRole:
             return self.titles[section]
 
     def data(self, index, role):
+        """Возвращает значение или подсказку для ячейки"""
         if not index.isValid():
             return None
         row = index.row()
@@ -51,6 +57,7 @@ class StepTable(QAbstractTableModel):
         return "".join(self.preview(row, column))
 
     def preview(self, row, column):
+        """Готовит короткий текст до, внутри и после изменения"""
         _, before, after = self.history[row]
         start, removed, added = self.history.changed_range(row)
         text, length = (before, removed) if column == 2 else (after, added)
@@ -74,6 +81,7 @@ class StepDelegate(QStyledItemDelegate):
     """Рисует цветной фрагмент внутри видимой ячейки таблицы"""
 
     def paint(self, painter, option, index):
+        """Рисует ячейку с подсветкой заменённого фрагмента"""
         cell = QStyleOptionViewItem(option)
         self.initStyleOption(cell, index)
         cell.text = ""

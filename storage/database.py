@@ -8,12 +8,15 @@ from psycopg.types.json import Json
 
 
 class Database:
+    """Хранит историю запусков в PostgreSQL"""
     def __init__(self, dbname=None):
+        """Запоминает имя базы данных"""
         self.dbname = dbname or os.getenv("PGDATABASE", "nam")
         self.ready = False
 
     @contextmanager
     def connection(self):
+        """Открывает соединение и при первом обращении создаёт таблицу"""
         with psycopg.connect(
             host=os.getenv("PGHOST", "127.0.0.1"), port=os.getenv("PGPORT", "55432"),
             dbname=self.dbname, user=os.getenv("PGUSER", "nam"),
@@ -37,6 +40,7 @@ class Database:
         self.ready = True
 
     def save_run(self, name, source, rules, result, steps, reason):
+        """Сохраняет запуск и возвращает его номер"""
         document = Json({"source": source, "rules": rules, "result": result})
         with self.connection() as conn:
             return conn.execute("""
@@ -45,6 +49,7 @@ class Database:
             """, (name, document, steps, reason)).fetchone()[0]
 
     def list_runs(self):
+        """Читает список запусков от новых к старым"""
         with self.connection() as conn:
             return conn.execute("""
                 SELECT id, created_at, name, cardinality(steps), reason
@@ -52,6 +57,7 @@ class Database:
             """).fetchall()
 
     def load_run(self, run_id):
+        """Загружает один запуск вместе с правилами и шагами"""
         with self.connection() as conn:
             return conn.execute("""
                 SELECT name, document, steps, reason FROM nam_runs WHERE id = %s

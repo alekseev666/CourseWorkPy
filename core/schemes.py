@@ -3,10 +3,13 @@ from pathlib import Path
 
 
 def encode_part(value):
+    """Экранирует служебные символы для записи правила в одну строку"""
     return value.replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
 
 
 def decode_part(value):
+    """Восстанавливает пробельные символы и обратные косые черты"""
+    # Неизвестные сочетания с обратной косой чертой оставляем как есть
     symbols = {"n": "\n", "r": "\r", "t": "\t", "\\": "\\"}
     result = []
     index = 0
@@ -41,6 +44,7 @@ def parse_scheme(rules_text):
 
 
 def read_scheme(path):
+    """Читает JSON и проверяет формат правил"""
     with path.open(encoding="utf-8-sig") as file:
         document = json.load(file)
     if not isinstance(document, dict):
@@ -55,7 +59,7 @@ def read_scheme(path):
     return document
 
 
-EXAMPLES_DIR = Path(__file__).resolve().parent / "examples"
+EXAMPLES_DIR = Path(__file__).resolve().parent.parent / "examples"
 SCHEMES = {}
 for key, name in enumerate(("Преобразование заглавных букв в строчные",
                             "Убрать лишние пробелы", "Раскрыть сокращения"), start=1):

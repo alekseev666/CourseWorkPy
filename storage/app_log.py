@@ -11,6 +11,7 @@ log = logging.getLogger("nam")
 
 
 def configure_logging():
+    """Настраивает журнал с ограничением размера файла"""
     folder = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation))
     path = folder / "app.log"
     try:

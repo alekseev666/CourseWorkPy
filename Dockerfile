@@ -7,7 +7,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 RUN useradd --create-home --uid 1000 nam && mkdir -p /app/data && chown nam:nam /app/data
 WORKDIR /app
-COPY main.py dialogs.py highlight.py markov.py schemes.py scheme_files.py step_table.py storage.py app_log.py ./
+COPY main.py ./
+COPY core ./core
+COPY storage ./storage
+COPY ui ./ui
 COPY start-web.sh ./
 COPY examples ./examples
 COPY web/index.html /usr/share/novnc/index.html

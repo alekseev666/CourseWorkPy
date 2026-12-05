@@ -7,15 +7,17 @@ from PySide6.QtWidgets import (
     QTableWidgetItem, QVBoxLayout,
 )
 
-from highlight import StepText
+from ui.highlight import StepText
 
 
 def editor_text(editor):
+    """Возвращает текст редактора с сохранением неразрывных пробелов"""
     # toPlainText() превращает неразрывные пробелы в обычные
     return editor.document().toRawText().replace("\u2029", "\n")
 
 
 def choose_run(parent, records, reasons):
+    """Показывает историю запусков и возвращает номер выбранной записи"""
     dialog = QDialog(parent)
     dialog.setWindowTitle("История запусков")
     dialog.resize(780, 400)
@@ -48,7 +50,9 @@ def choose_run(parent, records, reasons):
 
 
 class StepDialog(QDialog):
+    """Окно пошагового просмотра подстановок"""
     def __init__(self, parent, history, row):
+        """Создаёт редакторы до и после замены и кнопки воспроизведения"""
         super().__init__(parent)
         self.history = history
         self.resize(640, 420)
@@ -83,6 +87,7 @@ class StepDialog(QDialog):
         self.show_row(row)
 
     def show_row(self, row):
+        """Показывает выбранный шаг и обновляет доступность кнопок"""
         self.row = row
         number, before, after = self.history[row]
         self.setWindowTitle(f"Шаг {row + 1} из {len(self.history)}, правило {number}")
@@ -99,6 +104,7 @@ class StepDialog(QDialog):
         self.play.setEnabled(len(self.history) > 1)
 
     def toggle_play(self):
+        """Запускает или приостанавливает воспроизведение"""
         if self.timer.isActive():
             self.timer.stop()
             self.play.setText("Воспроизвести")
@@ -110,6 +116,7 @@ class StepDialog(QDialog):
 
 
 def show_log(parent, path):
+    """Открывает журнал событий с фильтром по уровню"""
     dialog = QDialog(parent)
     dialog.setWindowTitle("Журнал событий")
     dialog.resize(760, 420)
@@ -122,6 +129,7 @@ def show_log(parent, path):
     layout.addWidget(view)
 
     def refresh():
+        """Перечитывает журнал с учётом выбранного уровня"""
         try:
             lines = path.read_text(encoding="utf-8").splitlines()
         except OSError as error:

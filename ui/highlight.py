@@ -3,6 +3,7 @@ from PySide6.QtWidgets import QPlainTextEdit, QTextEdit
 
 
 def change_format(before):
+    """Выбирает цвет удалённого или вставленного фрагмента"""
     style = QTextCharFormat()
     if before:
         style.setBackground(QColor("#ffd5be"))
@@ -14,20 +15,25 @@ def change_format(before):
 
 
 def qt_length(text):
+    """Возвращает длину строки в единицах UTF-16 для курсора Qt"""
     # Qt считает позиции в единицах UTF-16, эмодзи может занимать две позиции
     return len(text.encode("utf-16-le")) // 2
 
 
 class StepText(QPlainTextEdit):
+    """Редактор с подсветкой изменённого участка текста"""
     def __init__(self, before):
+        """Настраивает цвет подсветки и маркер пустой замены"""
         super().__init__(readOnly=True)
         self.style_change = change_format(before)
         self.marker = None
 
     def show_change(self, text, position, length, changed):
+        """Показывает текст и выделяет участок текущей замены"""
         self.marker = None
         self.setPlainText(text)
         cursor = self.textCursor()
+        # Qt сводит CRLF к одному переводу строки
         start = qt_length(text[:position].replace("\r\n", "\n"))
         end = qt_length(text[:position + length].replace("\r\n", "\n"))
         cursor.setPosition(start)
@@ -46,6 +52,7 @@ class StepText(QPlainTextEdit):
         self.viewport().update()
 
     def paintEvent(self, event):
+        """Рисует маркер, если изменённый участок пуст"""
         super().paintEvent(event)
         if self.marker is not None:
             # У пустой замены нет букв, поэтому рисуем черту на её месте
