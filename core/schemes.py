@@ -45,8 +45,18 @@ def parse_scheme(rules_text):
 
 def read_scheme(path):
     """Читает JSON и проверяет формат правил"""
-    with path.open(encoding="utf-8-sig") as file:
-        document = json.load(file)
+    try:
+        with path.open(encoding="utf-8-sig") as file:
+            document = json.load(file)
+    except json.JSONDecodeError as error:
+        raise ValueError(f"Некорректный JSON, строка {error.lineno}") from error
+    except UnicodeError as error:
+        raise ValueError("Файл схемы должен быть в кодировке UTF-8") from error
+    return validate_document(document)
+
+
+def validate_document(document):
+    """Проверяет содержимое JSON перед открытием или сохранением"""
     if not isinstance(document, dict):
         raise ValueError("В JSON нужен объект с полем rules")
     rules = document.get("rules")

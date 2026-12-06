@@ -14,7 +14,7 @@ QMenu::item { padding: 6px 24px; }
 QMenu::item:disabled { color: #89918f; }
 QMenu::separator { height: 1px; background: #d5dad8; margin: 4px; }
 QLabel#pageTitle { font-size: 23px; font-weight: 600; }
-QLabel#pageHint, QLabel#hint { color: #566461; }
+QLabel#hint { color: #566461; }
 QLabel#fieldLabel { font-weight: 600; }
 QGroupBox { background: #fafbf9; border: 1px solid #cdd5d1; border-radius: 5px;
             margin-top: 12px; padding-top: 8px; font-weight: 600; }

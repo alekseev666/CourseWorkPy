@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 
 from storage.app_log import log
 from ui.dialogs import StepDialog, choose_run, editor_text, show_log
+from core.help import HELP
 from core.markov import count_rule_uses, restore_steps, run_with_steps
 from storage.scheme_files import checked_file, write_scheme
 from core.schemes import EXAMPLES_DIR, SCHEMES, encode_part, parse_scheme, read_scheme
@@ -28,7 +29,7 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 STOP_MESSAGES = {
     "no_match": "Подходящих правил больше нет",
     "final_rule": "Сработало заключительное правило",
-    "limit": "Достигнут лимит подстановок. Показан промежуточный текст",
+    "limit": "Достигнут лимит подстановок — показан промежуточный текст",
 }
 
 class DatabaseTask(QThread):
@@ -140,6 +141,9 @@ class MarkovWindow(QMainWindow):
         self.steps_action = view_menu.addAction("Воспроизвести шаги…", lambda: self.show_step(0))
         view_menu.addAction("Журнал событий…", self.open_log)
 
+        help_menu = self.menuBar().addMenu("Справка")
+        help_menu.addAction("О приложении и работе с ним", self.open_help)
+
         page = QWidget()
         self.setCentralWidget(page)
         layout = QVBoxLayout(page)
@@ -149,10 +153,6 @@ class MarkovWindow(QMainWindow):
         title = QLabel("Алгорифмы Маркова")
         title.setObjectName("pageTitle")
         layout.addWidget(title)
-        hint = QLabel("Редактор схем и пошаговая обработка текста")
-        hint.setObjectName("pageHint")
-        layout.addWidget(hint)
-
         # Ширину редакторов можно менять, потянув за разделитель
         columns = QSplitter(Qt.Orientation.Horizontal)
         columns.setChildrenCollapsible(False)
@@ -182,7 +182,6 @@ class MarkovWindow(QMainWindow):
         text_label.setObjectName("fieldLabel")
         self.text_edit = QPlainTextEdit()
         self.text_edit.setAccessibleName("Исходный текст")
-        self.text_edit.setPlaceholderText("Например, Мама мыла раму")
         text_header = QHBoxLayout()
         text_header.addWidget(text_label)
         text_header.addStretch()
@@ -205,25 +204,16 @@ class MarkovWindow(QMainWindow):
         layout.addWidget(self.scheme_box)
 
         self.rules_edit = QPlainTextEdit()
-        self.rules_edit.setPlaceholderText("кот=пёс")
         self.rules_edit.setObjectName("rulesEditor")
         self.rules_edit.setFont(editor_font())
         self.rules_edit.setAccessibleName("Правила подстановки")
         layout.addWidget(self.rules_edit, 2)
-
-        self.rules_hint = QLabel("Одно правило на строку: а=б, * — остановка")
-        self.rules_hint.setObjectName("hint")
-        self.rules_hint.setWordWrap(True)
-        layout.addWidget(self.rules_hint)
 
         self.run_button = QPushButton("Выполнить")
         self.run_button.setObjectName("runButton")
         self.run_button.setShortcut(QKeySequence("Ctrl+Return"))
         self.run_button.clicked.connect(self.process_text)
         actions = QHBoxLayout()
-        shortcut = QLabel("Ctrl+Enter")
-        shortcut.setObjectName("hint")
-        actions.addWidget(shortcut)
         actions.addStretch()
         actions.addWidget(self.run_button)
         layout.addLayout(actions)
@@ -236,7 +226,7 @@ class MarkovWindow(QMainWindow):
         layout.setContentsMargins(12, 12, 12, 12)
         layout.setSpacing(8)
         result_header = QHBoxLayout()
-        self.result_hint = QLabel("Текст ещё не обработан")
+        self.result_hint = QLabel("")
         self.result_hint.setObjectName("hint")
         self.result_hint.setWordWrap(True)
         result_header.addWidget(self.result_hint, 1)
@@ -265,7 +255,6 @@ class MarkovWindow(QMainWindow):
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setAlternatingRowColors(True)
         self.table.setWordWrap(False)
-        self.table.setToolTip("Двойной щелчок открывает полный текст шага")
         self.table.doubleClicked.connect(lambda index: self.show_step(index.row()))
         table_header = self.table.horizontalHeader()
         table_header.setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
@@ -277,13 +266,10 @@ class MarkovWindow(QMainWindow):
         self.tabs.addTab(self.chart, "Диаграмма")
         layout.addWidget(self.tabs, 4)
         footer = QHBoxLayout()
-        tip = QLabel("Двойной щелчок по строке — подробности шага")
-        tip.setObjectName("hint")
-        tip.setWordWrap(True)
-        footer.addWidget(tip, 1)
         play_button = QToolButton()
         play_button.setDefaultAction(self.steps_action)
         play_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
+        footer.addStretch()
         footer.addWidget(play_button)
         layout.addLayout(footer)
         return panel
@@ -299,8 +285,6 @@ class MarkovWindow(QMainWindow):
         custom = key == "0"
         self.rules_edit.setReadOnly(not custom)
         self.scheme_box.setToolTip(self.scheme_box.currentText())
-        self.rules_hint.setText("Одно правило на строку: а=б, * — остановка" if custom
-                                else "Готовая схема · для редактирования сохрани копию")
         self.update_scheme_actions()
         if custom:
             rules = self.custom_rules
@@ -321,11 +305,10 @@ class MarkovWindow(QMainWindow):
         self.history = []
         self.result = None
         self.result_edit.clear()
-        self.result_edit.setPlaceholderText("Результат появится после выполнения")
         self.step_model.set_steps([], [])
         self.chart.show_empty()
         self.result_panel.setTitle("Результат")
-        self.result_hint.setText("Текст ещё не обработан")
+        self.result_hint.clear()
         self.tabs.setTabText(0, "Шаги")
         self.tabs.setTabToolTip(0, "")
         self.save_action.setEnabled(False)
@@ -393,7 +376,7 @@ class MarkovWindow(QMainWindow):
         try:
             document = read_scheme(path)
         except (OSError, ValueError) as error:
-            QMessageBox.warning(self, "Схема", f"Не удалось открыть схему: {error}")
+            QMessageBox.warning(self, "Схема", "Не удалось открыть файл схемы" if isinstance(error, OSError) else f"Не удалось открыть схему: {error}")
             return
         rules = "\n".join(document["rules"])
         if path.parent == EXAMPLES_DIR:
@@ -409,7 +392,7 @@ class MarkovWindow(QMainWindow):
             parse_scheme(rules)
             DATA_DIR.mkdir(exist_ok=True)
         except (OSError, ValueError) as error:
-            QMessageBox.warning(self, "Схема", str(error))
+            QMessageBox.warning(self, "Схема", "Не удалось создать папку схем" if isinstance(error, OSError) else str(error))
             return
         suggested = DATA_DIR / (self.scheme_box.currentText() + ".json")
         if custom:
@@ -434,7 +417,7 @@ class MarkovWindow(QMainWindow):
         try:
             write_scheme(path, document, previous)
         except (OSError, ValueError) as error:
-            QMessageBox.warning(self, "Схема", f"Не удалось сохранить схему: {error}")
+            QMessageBox.warning(self, "Схема", "Не удалось записать файл схемы" if isinstance(error, OSError) else f"Не удалось сохранить схему: {error}")
             return
         self.open_draft(path.stem, rules, path, document)
         log.info("Схема сохранена в JSON")
@@ -449,7 +432,7 @@ class MarkovWindow(QMainWindow):
             with checked_file(self.scheme_path, self.scheme_document):
                 self.scheme_path.unlink()
         except (OSError, ValueError) as error:
-            QMessageBox.warning(self, "Схема", f"Не удалось удалить схему: {error}")
+            QMessageBox.warning(self, "Схема", "Не удалось удалить файл схемы" if isinstance(error, OSError) else f"Не удалось удалить схему: {error}")
             return
         self.open_draft("", self.rules_text())
 
@@ -492,10 +475,27 @@ class MarkovWindow(QMainWindow):
         self.display_result(result, history, reason, scheme)
         log.info("Открыт запуск №%s", run_id)
 
+    def open_help(self):
+        """Показывает инструкцию по работе с приложением"""
+        from PySide6.QtWidgets import QDialog, QDialogButtonBox
+
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Справка")
+        dialog.resize(720, 550)
+        layout = QVBoxLayout(dialog)
+        guide = QPlainTextEdit(readOnly=True)
+        guide.setPlainText(HELP)
+        layout.addWidget(guide)
+        buttons = QDialogButtonBox()
+        buttons.addButton("Закрыть", QDialogButtonBox.ButtonRole.AcceptRole)
+        buttons.accepted.connect(dialog.accept)
+        layout.addWidget(buttons)
+        dialog.exec()
+
     def open_log(self):
         """Открывает локальный журнал приложения"""
         if self.log_path is None:
-            QMessageBox.information(self, "Журнал событий", "Файл журнала недоступен. События выводятся в консоль")
+            QMessageBox.information(self, "Журнал событий", "Файл журнала недоступен — события выводятся в консоль")
         else:
             show_log(self, self.log_path)
 
@@ -512,7 +512,12 @@ class MarkovWindow(QMainWindow):
 
         source = editor_text(self.text_edit)
         start = perf_counter()
-        text, history, reason = run_with_steps(source, scheme)
+        try:
+            text, history, reason = run_with_steps(source, scheme)
+        except (ValueError, RuntimeError, MemoryError) as error:
+            log.error("Ошибка обработки: %s", type(error).__name__)
+            QMessageBox.warning(self, "Обработка", str(error) if not isinstance(error, MemoryError) else "Недостаточно памяти для обработки")
+            return
         elapsed = (perf_counter() - start) * 1000
         self.display_result(text, history, reason, scheme)
         log.info("Обработка завершена: шагов=%d, остановка=%s, время=%.2f мс", len(history), reason, elapsed)
@@ -564,7 +569,7 @@ class MarkovWindow(QMainWindow):
             QMessageBox.warning(self, "Не удалось открыть файл", "Выбери текстовый файл в кодировке UTF-8")
         except OSError as error:
             log.error("Ошибка чтения файла, errno=%s", error.errno)
-            QMessageBox.warning(self, "Не удалось открыть файл", str(error))
+            QMessageBox.warning(self, "Не удалось открыть файл", "Не удалось прочитать текстовый файл")
         else:
             self.text_edit.setPlainText(text)
             log.info("Исходный текст открыт из файла")
@@ -585,4 +590,4 @@ class MarkovWindow(QMainWindow):
                 log.info("Результат сохранён в файл")
                 return
         log.error("Ошибка записи файла, код Qt=%s", file.error().name)
-        QMessageBox.warning(self, "Не удалось сохранить файл", file.errorString())
+        QMessageBox.warning(self, "Не удалось сохранить файл", "Не удалось записать текстовый файл")

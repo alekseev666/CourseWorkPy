@@ -1,2 +1,5 @@
-PySide6
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
 psycopg[binary]>=3.2,<4
+filelock>=3.16,<4
+PySide6

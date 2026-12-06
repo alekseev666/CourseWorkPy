@@ -1,21 +1,11 @@
-FROM debian:trixie-slim
-
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    python3-pyside6.qtwidgets python3-psycopg qt6-qpa-plugins fonts-dejavu-core \
-    tini xvfb xauth x11vnc openbox novnc websockify \
-    && rm -rf /var/lib/apt/lists/*
-
-RUN useradd --create-home --uid 1000 nam && mkdir -p /app/data && chown nam:nam /app/data
+FROM python:3.12-slim
 WORKDIR /app
-COPY main.py ./
+COPY requirements-web.txt ./
+RUN pip install --no-cache-dir -r requirements-web.txt
 COPY core ./core
 COPY storage ./storage
-COPY ui ./ui
-COPY start-web.sh ./
+COPY web ./web
 COPY examples ./examples
-COPY web/index.html /usr/share/novnc/index.html
-USER nam
-WORKDIR /app/data
+RUN mkdir -p /app/data
 EXPOSE 6080
-ENTRYPOINT ["/usr/bin/tini", "--"]
-CMD ["xvfb-run", "-a", "-e", "/dev/stderr", "-s", "-screen 0 1120x760x24", "bash", "/app/start-web.sh"]
+CMD ["python", "-m", "uvicorn", "web.api:app", "--host", "0.0.0.0", "--port", "6080"]

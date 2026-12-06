@@ -1,7 +1,47 @@
 <!doctype html>
 <html lang="ru">
-<meta charset="utf-8">
-<meta http-equiv="refresh" content="0; url=vnc.html?autoconnect=1&amp;resize=scale">
-<title>Алгорифмы Маркова</title>
-<a href="vnc.html?autoconnect=1&amp;resize=scale">Открыть окно приложения</a>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Алгорифмы Маркова</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <!-- Общие команды приложения -->
+  <header><h1>Алгорифмы Маркова</h1><nav>
+    <button id="history">История запусков</button><button id="log">Журнал</button><button id="help">Справка</button>
+  </nav></header>
+  <main>
+    <div id="message" role="alert" hidden></div>
+    <div class="workspace">
+      <section class="panel inputs">
+        <h2>Исходные данные</h2>
+        <div class="line"><label for="source">Исходный текст</label><button id="openText">Открыть TXT</button></div>
+        <textarea id="source" spellcheck="false"></textarea>
+        <div class="line"><label for="schemes">Схема подстановок</label><button id="newScheme">Новая</button></div>
+        <select id="schemes"></select>
+        <textarea id="rules" aria-label="Правила подстановки" spellcheck="false"></textarea>
+        <div class="actions"><button id="importScheme">Открыть JSON</button><button id="exportScheme">Скачать JSON</button><button id="saveScheme">Сохранить схему</button><button id="deleteScheme" disabled>Удалить</button></div>
+        <div class="line bottom"><span></span><button class="primary" id="run">Выполнить</button></div>
+      </section>
+      <section class="panel output">
+        <div class="line"><h2>Результат</h2><button id="saveText" disabled>Скачать TXT</button></div>
+        <textarea id="result" aria-label="Результат" readonly></textarea>
+        <div id="status" role="status"></div>
+        <div class="tabs"><button id="stepsTab" class="active">Шаги</button><button id="chartTab">Диаграмма</button></div>
+        <div id="stepsPanel">
+          <div class="table-wrap"><table><thead><tr><th>№</th><th>Правило</th><th>До</th><th>После</th></tr></thead><tbody id="steps"></tbody></table></div>
+          <div class="line pager"><button id="prevPage" disabled>Назад</button><span id="page"></span><button id="nextPage" disabled>Вперёд</button></div>
+        </div>
+        <div id="chart" hidden></div>
+        <div class="line bottom"><span></span><button id="playback" disabled>Воспроизвести шаги</button></div>
+      </section>
+    </div>
+  </main>
+  <input type="file" id="textFile" accept=".txt,text/plain" hidden>
+  <input type="file" id="schemeFile" accept=".json,application/json" hidden>
+  <!-- Один диалог используется для справки, истории, журнала и шагов -->
+  <dialog id="dialog"><div class="line"><h2 id="dialogTitle"></h2><button id="closeDialog">Закрыть</button></div><div id="dialogBody"></div></dialog>
+</body>
 </html>

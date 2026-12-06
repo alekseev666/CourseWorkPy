@@ -133,7 +133,7 @@ def show_log(parent, path):
         try:
             lines = path.read_text(encoding="utf-8").splitlines()
         except OSError as error:
-            view.setPlainText(f"Не удалось прочитать журнал. {error.strerror}")
+            view.setPlainText(f"Не удалось прочитать журнал: {error.strerror}")
             return
         if level.currentIndex():
             lines = [line for line in lines if f" | {level.currentText()} | " in line]

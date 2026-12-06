@@ -1,4 +1,5 @@
 MAX_STEPS = 100_000
+MAX_TEXT_LENGTH = 1_000_000
 
 
 class StepHistory:
@@ -131,6 +132,8 @@ def restore_steps(text, scheme, numbers):
 
 def _apply_rules(text, scheme, max_steps, history=None):
     """Проверяет правила по порядку до остановки или лимита шагов"""
+    if len(text) > MAX_TEXT_LENGTH:
+        raise ValueError("Исходный текст слишком длинный")
     steps = 0
     while True:
         for number, rule in enumerate(scheme, start=1):
@@ -140,6 +143,8 @@ def _apply_rules(text, scheme, max_steps, history=None):
                 continue
             if steps >= max_steps:
                 return text, "limit"
+            if len(text) - len(pattern) + len(replacement.removesuffix("*")) > MAX_TEXT_LENGTH:
+                raise ValueError("Размер текста превысил допустимый предел")
             # Запоминаем позицию вместо копии всего текста
             if history is not None:
                 history.numbers.append(number)
